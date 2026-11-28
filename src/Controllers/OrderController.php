@@ -1,4 +1,5 @@
 <?php
+
 /**
  * ============================================================================
  *  CONTROLADOR DE PEDIDOS
@@ -39,7 +40,7 @@ class OrderController
         $total = $tipo === 'obra_social' ? $monto * 0.7 : $monto;
 
         // ❌ 3. SQL dentro del controlador (deberia ser Repository)
-        $conexion = Connection::obtener();
+        $conexion = Connection::getInstance();
         $conexion->ejecutar("INSERT INTO orders VALUES ({$id}, '{$paciente}', {$total})");
 
         // ❌ 4. Notificacion resuelta otra vez con if (deberia ser Factory)
@@ -79,14 +80,17 @@ class OrderController
         require __DIR__ . '/../../views/orders.php';
     }
 
-    /**
-     * ❌ METODO MAL APLICADO: report()
-     *    Usa banderas booleanas ilegibles (ver ReportGenerator).
+     /**
+     * Genera el reporte del día combinando decoradores.
      */
     public function report(): void
     {
-        $generador = new ReportGenerator();
-        echo $generador->generate('Pedidos del dia', true, true, true);
+        $reporte = new BasicReport('Pedidos del dia');
+        $reporte = new DigitalSignatureDecorator($reporte);
+        $reporte = new PdfReportDecorator($reporte);
+        $reporte = new WatermarkDecorator($reporte);
+
+        echo $reporte->generate();
     }
 }
 
